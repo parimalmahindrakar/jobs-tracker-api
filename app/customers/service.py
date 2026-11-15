@@ -2,6 +2,7 @@ from app.customers.repository import CustomerRepository, CustomerAlreadyExists
 from app.customers.schema import Customer, CustomerList, CustomerOut
 from app.jobs.repository import JobRepository
 from app.utils.logger import get_logger
+from app.utils.cache import forget_customer
 
 logger = get_logger(__name__)
 
@@ -49,4 +50,5 @@ class CustomerService:
         logger.info(
             "customer deleted customer_id=%s jobs_removed=%s", customer_id, removed
         )
+        await forget_customer(customer_id)
         return True

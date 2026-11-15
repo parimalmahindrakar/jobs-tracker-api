@@ -6,7 +6,7 @@ from app.reports.repository import ReportRepository
 from app.reports.schema import CountBucket, StatusBucket
 from app.utils.opensearch_client import client
 from app.utils.limiter import limiter
-from app.utils.cache import invalidate_jobs_cache, request_key_builder
+from app.utils.cache import request_key_builder
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -23,7 +23,7 @@ def get_repo() -> ReportRepository:
     dependencies=[Depends(require_permission("jobs:read"))]
 )
 @limiter.limit("30/minute")
-@cache(expire=60, namespace="jobs", key_builder=request_key_builder)
+@cache(expire=60, namespace="reports", key_builder=request_key_builder)
 async def completed_jobs(
     request: Request, 
     interval: str = Query("day", pattern="^(day|hour)$"),
@@ -38,7 +38,7 @@ async def completed_jobs(
     dependencies=[Depends(require_permission("jobs:read"))]
 )
 @limiter.limit("30/minute")
-@cache(expire=60, namespace="jobs", key_builder=request_key_builder)
+@cache(expire=60, namespace="reports", key_builder=request_key_builder)
 async def jobs_by_status(
     request: Request,
     repo: ReportRepository = Depends(get_repo)

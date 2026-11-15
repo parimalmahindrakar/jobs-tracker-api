@@ -2,6 +2,7 @@ from app.jobs.repository import JobRepository
 from app.customers.repository import CustomerRepository
 from app.jobs.schema import JobOut, Job, JobList, JobFieldsList
 from app.utils.logger import get_logger
+from app.utils.cache import customer_is_cached, cache_customer
 
 logger = get_logger(__name__)
 
@@ -16,9 +17,12 @@ class JobService:
         self.customer_repo = customer_repo
 
     async def ensure_customer(self, customer_id: str) -> None:
+        if await customer_is_cached(customer_id):
+            return 
         if await self.customer_repo.get_by_id(customer_id) is None:
             logger.error(f"customer not found, customer_id={customer_id}")
             raise CustomerNotFound()
+        await cache_customer(customer_id)
 
     async def create(self, job: Job):
         await self.ensure_customer(job.customer_id)
