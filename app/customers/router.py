@@ -1,0 +1,54 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from app.customers.repository import CustomerAlreadyExists, CustomerRepository
+from app.customers.schema import Customer, CustomerList, CustomerOut
+from app.customers.service import CustomerService
+from app.utils.opensearch_client import client
+
+
+router = APIRouter(prefix="/customers", tags=["customers"])
+
+
+def get_service() -> CustomerService:
+    return CustomerService(CustomerRepository(client))
+
+
+@router.get("/{customer_id}", response_model=CustomerOut)
+async def get_customer(
+    customer_id: str,
+    service: CustomerService = Depends(get_service),
+):
+    result = await service.get_by_id(customer_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return result
+
+
+@router.get("", response_model=CustomerList)
+async def list_customers(
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=100),
+    service: CustomerService = Depends(get_service),
+):
+    return await service.list_all(page, size)
+
+
+@router.post("", response_model=CustomerOut, status_code=status.HTTP_201_CREATED)
+async def create_customer(
+    customer: Customer,
+    service: CustomerService = Depends(get_service),
+):
+    try:
+        return await service.create(customer)
+    except CustomerAlreadyExists:
+        raise HTTPException(status_code=409, detail="Customer already exists")
+
+
+@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_customer(
+    customer_id: str,
+    service: CustomerService = Depends(get_service),
+):
+    deleted = await service.delete_by_id(customer_id)
+    if not deleted:
+        raise HTTPException(status_code=400, detail="Customer not found")

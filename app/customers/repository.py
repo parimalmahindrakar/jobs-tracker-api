@@ -1,0 +1,65 @@
+from opensearchpy import AsyncOpenSearch
+from opensearchpy.exceptions import ConflictError, NotFoundError
+
+from app.customers.model import CUSTOMERS_INDEX
+
+
+class CustomerAlreadyExists(Exception):
+    pass
+
+
+class CustomerRepository:
+    def __init__(self, client: AsyncOpenSearch):
+        self.client = client
+
+    async def create(self, doc: dict) -> str:
+        try:
+            res = await self.client.index(
+                index=CUSTOMERS_INDEX,
+                body=doc,
+                op_type="create",
+                refresh="wait_for",
+            )
+        except ConflictError:
+            raise CustomerAlreadyExists()
+        return res["_id"]
+
+    async def email_exists(self, email: str) -> bool:
+        res = await self.client.count(
+            index=CUSTOMERS_INDEX,
+            body={"query": {"term": {"email": email}}}
+        )
+        return res["count"] > 0
+    
+    async def get_by_id(self, customer_id: str) -> dict | None:
+        try:
+            res = await self.client.get(index=CUSTOMERS_INDEX, id=customer_id)
+        except NotFoundError:
+            return None
+        return {**res["_source"], "_id": res["_id"]}
+
+    async def list_all(self, page: int, size: int) -> tuple[int, list[dict]]:
+        res = await self.client.search(
+            index=CUSTOMERS_INDEX,
+            body={
+                "query": {"match_all": {}},
+                "sort": [{"name.keyword": "asc"}],
+                "from": (page - 1) * size,
+                "size": size,
+                "track_total_hits": True,
+            },
+        )
+        total = res["hits"]["total"]["value"]
+        items = [{**hit["_source"], "_id": hit["_id"]} for hit in res["hits"]["hits"]]
+        return total, items
+
+    async def delete_customer(self, customer_id: str) -> bool:
+        try:
+            await self.client.delete(
+                index=CUSTOMERS_INDEX,
+                id=customer_id,
+                refresh="wait_for"
+            )
+        except NotFoundError:
+            return False
+        return True

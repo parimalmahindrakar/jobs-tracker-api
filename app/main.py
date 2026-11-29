@@ -1,0 +1,19 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, HTTPException
+
+
+from app.utils.config import settings
+from app.utils.opensearch_client import client
+from app.customers.model import ensure_customers_index
+from app.customers.router import router as customers_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await ensure_customers_index(client)
+    yield
+    await client.close()
+
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(customers_router)
