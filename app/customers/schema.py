@@ -19,7 +19,7 @@ class Customer(BaseModel):
     def upper_country(cls, v: str) -> str:
         v = v.strip().upper()
         if not v.isalpha():
-            raise ValueError("country must be 2 letters")
+            raise ValueError("country must be atleast 2 letters and atmost 3 letters")
         return v
 
 
