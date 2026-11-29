@@ -4,6 +4,7 @@ from app.customers.repository import CustomerAlreadyExists, CustomerRepository
 from app.customers.schema import Customer, CustomerList, CustomerOut
 from app.customers.service import CustomerService
 from app.utils.opensearch_client import client
+from app.auth.dependencies import require_permission
 
 
 router = APIRouter(prefix="/customers", tags=["customers"])
@@ -13,7 +14,11 @@ def get_service() -> CustomerService:
     return CustomerService(CustomerRepository(client))
 
 
-@router.get("/{customer_id}", response_model=CustomerOut)
+@router.get(
+    "/{customer_id}", 
+    response_model=CustomerOut,
+    dependencies=[Depends(require_permission("customers:read"))],
+)
 async def get_customer(
     customer_id: str,
     service: CustomerService = Depends(get_service),
@@ -24,7 +29,11 @@ async def get_customer(
     return result
 
 
-@router.get("", response_model=CustomerList)
+@router.get(
+    "", 
+    response_model=CustomerList, 
+    dependencies=[Depends(require_permission("customers:read"))]
+)
 async def list_customers(
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
@@ -33,7 +42,12 @@ async def list_customers(
     return await service.list_all(page, size)
 
 
-@router.post("", response_model=CustomerOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", 
+    response_model=CustomerOut, 
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_permission("customers:create"))]
+)
 async def create_customer(
     customer: Customer,
     service: CustomerService = Depends(get_service),
@@ -44,7 +58,11 @@ async def create_customer(
         raise HTTPException(status_code=409, detail="Customer already exists")
 
 
-@router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{customer_id}", 
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_permission("customers:delete"))]
+)
 async def delete_customer(
     customer_id: str,
     service: CustomerService = Depends(get_service),

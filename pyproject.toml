@@ -7,7 +7,10 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",
     "opensearch-py[async]>=3.2.0",
+    "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.3",
     "pydantic[email]>=2.14.4",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.34",
     "uvicorn[standard]>=0.54.0",
 ]
