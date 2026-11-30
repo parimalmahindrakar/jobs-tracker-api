@@ -17,8 +17,14 @@ class JobService:
             return None
         return JobOut.model_validate(doc)
 
-    async def list_by_customer(self, customer_id: str, page: int, size: int) -> JobList:
-        total, docs = await self.repo.list_by_customer(customer_id, page, size)
+    async def list_by_customer(
+        self, 
+        customer_id: str, 
+        in_list: dict[str, list], 
+        not_in_list: dict[str, list], 
+        page: int, size: int
+    ) -> JobList:
+        total, docs = await self.repo.list_by_customer(customer_id, in_list, not_in_list, page, size)
         return JobList(
             total=total,
             page=page,

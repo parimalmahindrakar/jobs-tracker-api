@@ -1,0 +1,44 @@
+import re
+
+from fastapi import HTTPException
+
+RESERVED = {"page", "size"}
+
+FIELD_TYPES = {
+    "status": "keyword"
+}
+
+OPERATOR_PATTERN = re.compile(r"^__(is|not)__(.*)$")
+
+
+def bad_request(detail: str) -> HTTPException:
+    return HTTPException(status_code=400, detail=detail)
+
+
+def cast(field: str, raw: str):
+    raw = raw.strip()
+    if not raw:
+        raise bad_request(f"empty field for {field}")
+    if field == "status":
+        return raw.upper()
+
+    return raw
+
+
+def parse_filters(params) :
+    in_list: dict[str, list] = {}
+    not_in_list: dict[str, list] = {}
+
+    for field, raw in params:
+        if field in RESERVED:
+            continue
+        if field not in FIELD_TYPES:
+            raise bad_request(f"unknown filter field : {field}")
+        match_ = OPERATOR_PATTERN.match(raw)
+        if match_ is None:
+            raise bad_request(f"{field} requires an operator, for example __is__value")
+        operator, value = match_.groups()
+        target = in_list if operator == "is" else not_in_list
+        target.setdefault(field, []).append(cast(field, value))
+
+    return in_list, not_in_list

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
 
 from app.auth.dependencies import require_permission, get_current_user
 from app.jobs.repository import JobRepository
@@ -6,7 +6,7 @@ from app.jobs.schema import Job, JobList, JobOut
 from app.jobs.service import JobService
 from app.utils.opensearch_client import client
 from app.customers.repository import CustomerRepository
-
+from app.jobs.filters import parse_filters
 
 router = APIRouter(prefix="/customers/{customer_id}/jobs", tags=["jobs"])
 
@@ -27,11 +27,13 @@ async def valid_customer(customer_id: str):
 )
 async def list_jobs(
     customer_id: str,
+    request: Request,
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
     service: JobService = Depends(get_service)
 ):
-    return await service.list_by_customer(customer_id, page, size)
+    in_list, not_in_list = parse_filters(request.query_params.multi_items())
+    return await service.list_by_customer(customer_id, in_list, not_in_list, page, size)
 
 
 @router.get(

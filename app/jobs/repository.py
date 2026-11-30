@@ -35,11 +35,21 @@ class JobRepository:
             return None
         return {**hits[0]["_source"],  "_id": hits[0]["_id"]}
 
-    async def list_by_customer(self, customer_id: str, page: int, size: int) -> tuple[int, list[dict]]:
+    async def list_by_customer(
+        self,
+        customer_id: str,
+        in_list: dict[str, list],
+        not_in_list: dict[str, list],
+        page: int,
+        size: int
+    ) -> tuple[int, list[dict]]:
+        filters = [{"term": {"customer_id": customer_id}}]
+        filters += [{"terms": {field: value}} for field, value in in_list.items()]
+        must_not = [{"terms": {field: value}} for field, value in not_in_list.items()]
         res = await self.client.search(
             index=JOBS_INDEX,
             body={
-                "query": {"bool": {"filter": [{"term": {"customer_id": customer_id}}]}},
+                "query": {"bool": {"filter": filters, "must_not": must_not}},
                 "from": (page - 1) * size,
                 "size": size,
                 "track_total_hits": True,
