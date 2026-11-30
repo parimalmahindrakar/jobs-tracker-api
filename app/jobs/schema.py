@@ -4,7 +4,6 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class Job(BaseModel):
-    customer_id: str = Field(min_length=1)
     job_title: str = Field(min_length=1)
     description: str | None = None
     module: str = Field(min_length=1)
@@ -15,7 +14,7 @@ class Job(BaseModel):
     status: str = Field(min_length=1)
     error_description: str | None = None
 
-    @field_validator("customer_id", "job_title", "module", "status")
+    @field_validator("job_title", "module", "status")
     @classmethod
     def not_blank(cls, v: str) -> str:
         v = v.strip()
@@ -31,6 +30,7 @@ class Job(BaseModel):
 
 class JobOut(Job):
     job_id: str = Field(validation_alias="_id")
+    customer_id: str
 
 
 class JobList(BaseModel):
