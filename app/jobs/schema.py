@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
 
-class Job:
+class Job(BaseModel):
     customer_id: str = Field(min_length=1)
     job_title: str = Field(min_length=1)
     description: str | None = None

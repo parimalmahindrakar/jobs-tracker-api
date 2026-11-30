@@ -14,9 +14,13 @@ PERMISSIONS = {
         "customers:read",
         "customers:create",
         "customers:update",
-        "customers:delete"
+        "customers:delete",
+        "jobs:read",
+        "jobs:create",
+        "jobs:update",
+        "jobs:delete",
     ],
-    "staff":["customers:read"]
+    "staff":["customers:read", "jobs:read"]
 }
 
 
