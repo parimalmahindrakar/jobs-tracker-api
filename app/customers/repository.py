@@ -35,6 +35,17 @@ class CustomerRepository:
         )
         return [hit["_id"] for hit in res["hits"]["hits"]]
 
+    async def find_ids_by_country(self, country: str, limit: int = 1000) -> list[str]:
+            res = await self.client.search(
+                index=CUSTOMERS_INDEX,
+                body={
+                    "query": {"match": {"country": {"query": country, "operator": "and"}}},
+                    "_source": False,
+                    "size": limit,
+                },
+            )
+            return [hit["_id"] for hit in res["hits"]["hits"]]
+
     async def email_exists(self, email: str) -> bool:
         res = await self.client.count(
             index=CUSTOMERS_INDEX,

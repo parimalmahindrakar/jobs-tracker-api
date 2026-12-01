@@ -10,7 +10,8 @@ FIELD_TYPES = {
     "added_ts": "date",
     "customer_id": "keyword",
     "job_title": "text",
-    "customer_name": "text" 
+    "customer_name": "text" ,
+    "country": "text"
 }
 
 SORT_FIELDS = {

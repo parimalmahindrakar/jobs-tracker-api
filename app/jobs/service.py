@@ -39,14 +39,22 @@ class JobService:
         page: int, size: int
     ) -> JobList | JobFieldsList:
         name = text_list.pop("customer_name", None)
-        if name is not None:
-            ids = await self.customer_repo.find_ids_by_name(name)
+        country = text_list.pop("country", None)
+        if name is not None or country is not None:
+            ids = None
+            if name is not None:
+                ids = set(await self.customer_repo.find_ids_by_name(name))
+
+            if country is not None:
+                by_country = set(await self.customer_repo.find_ids_by_country(country))
+                ids = by_country if ids is None else ids & by_country       
+            
             wanted = in_list.get("customer_id")
             if wanted:
-                ids = [i for i in ids if i in wanted]
+                ids = ids & set(wanted)
             if not ids:
                 return self.empty_result(fields, page, size)
-            in_list["customer_id"] = ids
+            in_list["customer_id"] = list(ids)
         total, docs = await self.repo.search(in_list, not_in_list, range_list, text_list, fields, sort, page, size)
         if fields is not None:
             return JobFieldsList(total=total, page=page, size=size, items=docs)
