@@ -1,12 +1,13 @@
 import re
-
+from datetime import datetime
 from fastapi import HTTPException
 
 RESERVED = {"page", "size"}
 
 FIELD_TYPES = {
     "status": "keyword",
-    "duration": "number"
+    "duration": "number",
+    "added_ts": "date"
 }
 
 OPERATOR_PATTERN = re.compile(r"^__(gte|gt|lte|lt|is|not)__(.*)$")
@@ -29,6 +30,11 @@ def cast(field: str, raw: str):
             raise bad_request(f"{field} must be the number")
     if field == "status":
         return raw.upper()
+    if FIELD_TYPES[field] == "date":
+        try:
+            datetime.fromisoformat(raw)
+        except:
+            raise bad_request(f"{field} must be ISO Date or datetime")
     return raw
 
 
