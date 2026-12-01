@@ -39,11 +39,16 @@ class JobRepository:
         in_list: dict[str, list],
         not_in_list: dict[str, list],
         range_list: dict[str, dict],
+        text_list: dict[str, str],
         page: int,
         size: int
     ) -> tuple[int, list[dict]]:
         filters = [{"terms": {field: value}} for field, value in in_list.items()]
         filters += [{"range": {field: ops}} for field, ops in range_list.items()]
+        filters += [  
+            {"match": {field: {"query": value, "operator": "and"}}}
+            for field, value in text_list.items()
+        ]
         must_not = [{"terms": {field: value}} for field, value in not_in_list.items()]
         res = await self.client.search(
             index=JOBS_INDEX,

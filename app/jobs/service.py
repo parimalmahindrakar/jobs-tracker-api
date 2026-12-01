@@ -33,9 +33,10 @@ class JobService:
         in_list: dict[str, list], 
         not_in_list: dict[str, list], 
         range_list: dict[str, dict],
+        text_list: dict[str, str],
         page: int, size: int
     ) -> JobList:
-        total, docs = await self.repo.search(in_list, not_in_list, range_list, page, size)
+        total, docs = await self.repo.search(in_list, not_in_list, range_list, text_list, page, size)
         return JobList(
             total=total,
             page=page,

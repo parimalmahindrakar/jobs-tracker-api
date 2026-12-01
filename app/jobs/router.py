@@ -26,8 +26,8 @@ async def list_jobs(
     size: int = Query(10, ge=1, le=100),
     service: JobService = Depends(get_service)
 ):
-    in_list, not_in_list, range_list = parse_filters(request.query_params.multi_items())
-    return await service.search(in_list, not_in_list, range_list, page, size)
+    in_list, not_in_list, range_list, text_list = parse_filters(request.query_params.multi_items())
+    return await service.search(in_list, not_in_list, range_list, text_list, page, size)
 
 
 @router.get(

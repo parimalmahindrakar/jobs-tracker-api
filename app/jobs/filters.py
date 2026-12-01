@@ -8,7 +8,8 @@ FIELD_TYPES = {
     "status": "keyword",
     "duration": "number",
     "added_ts": "date",
-    "customer_id": "keyword"
+    "customer_id": "keyword",
+    "job_title": "text"
 }
 
 OPERATOR_PATTERN = re.compile(r"^__(gte|gt|lte|lt|is|not)__(.*)$")
@@ -24,6 +25,8 @@ def cast(field: str, raw: str):
     raw = raw.strip()
     if not raw:
         raise bad_request(f"empty field for {field}")
+    if len(raw) > 100:
+        raise bad_request(f"{field} value is too long")
     if FIELD_TYPES[field] == "number":
         try:
             return float(raw)
@@ -42,13 +45,18 @@ def cast(field: str, raw: str):
 def parse_filters(params) :
     in_list: dict[str, list] = {}
     not_in_list: dict[str, list] = {}
-    range_list: dict[str, list] = {}
+    range_list: dict[str, dict] = {}
+    text_list: dict[str, str] = {}
 
     for field, raw in params:
         if field in RESERVED:
             continue
         if field not in FIELD_TYPES:
             raise bad_request(f"unknown filter field : {field}")
+        kind = FIELD_TYPES[field]
+        if kind == "text":
+            text_list[field] = cast(field, raw)
+            continue
         match_ = OPERATOR_PATTERN.match(raw)
         if match_ is None:
             raise bad_request(f"{field} requires an operator, for example __is__value")
@@ -61,4 +69,4 @@ def parse_filters(params) :
             target = in_list if operator == "is" else not_in_list
             target.setdefault(field, []).append(cast(field, value))
 
-    return in_list, not_in_list, range_list
+    return in_list, not_in_list, range_list, text_list
