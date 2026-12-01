@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from fastapi import HTTPException
 
-RESERVED = {"page", "size", "fields"}
+RESERVED = {"page", "size", "fields", "sort"}
 
 FIELD_TYPES = {
     "status": "keyword",
@@ -10,6 +10,17 @@ FIELD_TYPES = {
     "added_ts": "date",
     "customer_id": "keyword",
     "job_title": "text"
+}
+
+SORT_FIELDS = {
+    "customer_id": "customer_id",
+    "job_title": "job_title.keyword",
+    "module": "module",
+    "submodule": "submodule",
+    "status": "status",
+    "added_ts": "added_ts",
+    "completion_ts": "completion_ts",
+    "duration": "duration",
 }
 
 SELECTABLE_FIELDS = {
@@ -99,3 +110,24 @@ def parse_fields(params) -> list[str] | None:
             fields.append(name)
 
     return fields or None
+
+
+def parse_sort(params) -> list[dict] :
+    sorts: list[dict] = []
+    seens: set[str] = set()
+
+    for key, raw in params:
+        if key != "sort":
+            continue
+        name = raw.strip()
+        order = "asc"
+        if name.startswith("-"):
+            order = "desc"
+            name = name[1:]
+        if name not in SORT_FIELDS:
+            raise bad_request(f"cannot sort by {name}")
+        if name in seens:
+            continue
+        seens.add(name)
+        sorts.append({SORT_FIELDS[name]: {"order": order, "missing": "_last"}})
+    return sorts or [{"added_ts": {"order": "desc"}}]

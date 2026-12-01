@@ -6,7 +6,7 @@ from app.jobs.schema import Job, JobList, JobOut, JobFieldsList
 from app.jobs.service import JobService, CustomerNotFound
 from app.utils.opensearch_client import client
 from app.customers.repository import CustomerRepository
-from app.jobs.filters import parse_filters, parse_fields
+from app.jobs.filters import parse_filters, parse_fields, parse_sort
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -29,7 +29,9 @@ async def list_jobs(
     params = request.query_params.multi_items()
     in_list, not_in_list, range_list, text_list = parse_filters(params)
     fields = parse_fields(params)
-    return await service.search(in_list, not_in_list, range_list, text_list, fields, page, size)
+    sort = parse_sort(params)
+
+    return await service.search(in_list, not_in_list, range_list, text_list, fields, sort, page, size)
 
 
 @router.get(

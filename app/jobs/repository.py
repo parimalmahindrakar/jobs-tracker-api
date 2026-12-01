@@ -41,6 +41,7 @@ class JobRepository:
         range_list: dict[str, dict],
         text_list: dict[str, str],
         fields: list[str] | None,
+        sort: list[dict],
         page: int,
         size: int
     ) -> tuple[int, list[dict]]:
@@ -56,6 +57,7 @@ class JobRepository:
             index=JOBS_INDEX,
             body={
                 "query": {"bool": {"filter": filters, "must_not": must_not}},
+                "sort": sort,
                 "from": (page - 1) * size,
                 "size": size,
                 "track_total_hits": True,

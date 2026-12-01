@@ -35,9 +35,10 @@ class JobService:
         range_list: dict[str, dict],
         text_list: dict[str, str],
         fields: list[str] | None,
+        sort: list[dict],
         page: int, size: int
     ) -> JobList | JobFieldsList:
-        total, docs = await self.repo.search(in_list, not_in_list, range_list, text_list, fields, page, size)
+        total, docs = await self.repo.search(in_list, not_in_list, range_list, text_list, fields, sort, page, size)
         if fields is not None:
             return JobFieldsList(total=total, page=page, size=size, items=docs)
         return JobList(
