@@ -24,6 +24,17 @@ class CustomerRepository:
             raise CustomerAlreadyExists()
         return res["_id"]
 
+    async def find_ids_by_name(self, name: str, limit: int = 1000) -> list[str]:
+        res = await self.client.search(
+            index=CUSTOMERS_INDEX,
+            body={
+                "query": {"match": {"name": {"query": name, "operator": "and"}}},
+                "_source": False,
+                "size": limit,
+            },
+        )
+        return [hit["_id"] for hit in res["hits"]["hits"]]
+
     async def email_exists(self, email: str) -> bool:
         res = await self.client.count(
             index=CUSTOMERS_INDEX,

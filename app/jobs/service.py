@@ -38,6 +38,15 @@ class JobService:
         sort: list[dict],
         page: int, size: int
     ) -> JobList | JobFieldsList:
+        name = text_list.pop("customer_name", None)
+        if name is not None:
+            ids = await self.customer_repo.find_ids_by_name(name)
+            wanted = in_list.get("customer_id")
+            if wanted:
+                ids = [i for i in ids if i in wanted]
+            if not ids:
+                return self.empty_result(fields, page, size)
+            in_list["customer_id"] = ids
         total, docs = await self.repo.search(in_list, not_in_list, range_list, text_list, fields, sort, page, size)
         if fields is not None:
             return JobFieldsList(total=total, page=page, size=size, items=docs)
@@ -57,3 +66,10 @@ class JobService:
     
     async def delete(self, job_id: str) -> bool:
         return await self.repo.delete(job_id)
+
+    def empty_result(
+        self, fields: list[str] | None, page: int, size: int
+    ) -> JobList | JobFieldsList:
+        if fields is not None:
+            return JobFieldsList(total=0, page=page, size=size, items=[])
+        return JobList(total=0, page=page, size=size, items=[])
