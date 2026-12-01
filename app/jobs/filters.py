@@ -7,7 +7,8 @@ RESERVED = {"page", "size"}
 FIELD_TYPES = {
     "status": "keyword",
     "duration": "number",
-    "added_ts": "date"
+    "added_ts": "date",
+    "customer_id": "keyword"
 }
 
 OPERATOR_PATTERN = re.compile(r"^__(gte|gt|lte|lt|is|not)__(.*)$")
@@ -33,7 +34,7 @@ def cast(field: str, raw: str):
     if FIELD_TYPES[field] == "date":
         try:
             datetime.fromisoformat(raw)
-        except:
+        except ValueError:
             raise bad_request(f"{field} must be ISO Date or datetime")
     return raw
 

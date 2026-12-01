@@ -1,31 +1,41 @@
 from app.jobs.repository import JobRepository
+from app.customers.repository import CustomerRepository
 from app.jobs.schema import JobOut, Job, JobList
 
 
+class CustomerNotFound(Exception):
+    pass
+
+
 class JobService:
-    def __init__(self, repo: JobRepository):
+    def __init__(self, repo: JobRepository, customer_repo: CustomerRepository):
         self.repo = repo
+        self.customer_repo = customer_repo
 
-    async def create(self, customer_id: str, job: Job):
-        doc = job.model_dump(mode="json", exclude={"customer_id"})
-        job_id = await self.repo.create(customer_id, doc)
-        return JobOut.model_validate({**doc, "customer_id": customer_id, "_id": job_id})
+    async def ensure_customer(self, customer_id: str) -> None:
+        if await self.customer_repo.get_by_id(customer_id) is None:
+            raise CustomerNotFound()
 
-    async def get_by_id(self, customer_id: str, job_id: str) -> JobOut | None:
-        doc = await self.repo.get_by_id(customer_id, job_id)
+    async def create(self, job: Job):
+        await self.ensure_customer(job.customer_id)
+        doc = job.model_dump(mode="json")
+        job_id = await self.repo.create(doc)
+        return JobOut.model_validate({**doc, "_id": job_id})
+
+    async def get_by_id(self, job_id: str) -> JobOut | None:
+        doc = await self.repo.get_by_id(job_id)
         if doc is None:
             return None
         return JobOut.model_validate(doc)
 
-    async def list_by_customer(
+    async def search(
         self, 
-        customer_id: str, 
         in_list: dict[str, list], 
         not_in_list: dict[str, list], 
         range_list: dict[str, dict],
         page: int, size: int
     ) -> JobList:
-        total, docs = await self.repo.list_by_customer(customer_id, in_list, not_in_list, range_list, page, size)
+        total, docs = await self.repo.search(in_list, not_in_list, range_list, page, size)
         return JobList(
             total=total,
             page=page,
@@ -33,11 +43,12 @@ class JobService:
             items=[JobOut.model_validate(doc) for doc in docs]
         )
 
-    async def update(self, customer_id: str, job_id: str, job: Job) -> JobOut | None:
-        doc = job.model_dump(mode="json", exclude={"customer_id"})
-        if not await self.repo.replace(customer_id, job_id, doc):
+    async def update(self, job_id: str, job: Job) -> JobOut | None:
+        await self.ensure_customer(job.customer_id)
+        doc = job.model_dump(mode="json")
+        if not await self.repo.replace(job_id, doc):
             return None
-        return JobOut.model_validate({**doc, "customer_id": customer_id, "_id": job_id})
+        return JobOut.model_validate({**doc, "_id": job_id})
     
-    async def delete(self, customer_id: str, job_id: str) -> bool:
-        return await self.repo.delete(customer_id, job_id)
+    async def delete(self, job_id: str) -> bool:
+        return await self.repo.delete(job_id)
