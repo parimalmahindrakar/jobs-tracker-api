@@ -1,6 +1,6 @@
 from app.jobs.repository import JobRepository
 from app.customers.repository import CustomerRepository
-from app.jobs.schema import JobOut, Job, JobList
+from app.jobs.schema import JobOut, Job, JobList, JobFieldsList
 
 
 class CustomerNotFound(Exception):
@@ -34,9 +34,12 @@ class JobService:
         not_in_list: dict[str, list], 
         range_list: dict[str, dict],
         text_list: dict[str, str],
+        fields: list[str] | None,
         page: int, size: int
-    ) -> JobList:
-        total, docs = await self.repo.search(in_list, not_in_list, range_list, text_list, page, size)
+    ) -> JobList | JobFieldsList:
+        total, docs = await self.repo.search(in_list, not_in_list, range_list, text_list, fields, page, size)
+        if fields is not None:
+            return JobFieldsList(total=total, page=page, size=size, items=docs)
         return JobList(
             total=total,
             page=page,

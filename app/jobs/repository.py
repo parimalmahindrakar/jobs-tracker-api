@@ -40,6 +40,7 @@ class JobRepository:
         not_in_list: dict[str, list],
         range_list: dict[str, dict],
         text_list: dict[str, str],
+        fields: list[str] | None,
         page: int,
         size: int
     ) -> tuple[int, list[dict]]:
@@ -50,6 +51,7 @@ class JobRepository:
             for field, value in text_list.items()
         ]
         must_not = [{"terms": {field: value}} for field, value in not_in_list.items()]
+        source_fields = [f for f in fields if f != "job_id"] if fields else None
         res = await self.client.search(
             index=JOBS_INDEX,
             body={
@@ -61,7 +63,18 @@ class JobRepository:
             }
         )
         total = res["hits"]["total"]["value"]
-        items = [{**hit["_source"], "_id": hit["_id"]} for hit in res["hits"]["hits"]]
+        hits = res["hits"]["hits"]
+        if fields is None:
+            items = [{**hit["_source"], "_id": hit["_id"]} for hit in res["hits"]["hits"]]
+        else:
+            items = []
+            for hit in hits:
+                source = hit.get("_source", {})
+                item = {f: source.get(f) for f in fields if f != "job_id"}
+                if "job_id" in fields:
+                    item["job_id"] = hit["_id"]
+
+                items.append(item)
         return total, items
 
     async def replace(self, job_id: str, doc: dict) -> bool:

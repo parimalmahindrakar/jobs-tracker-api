@@ -3,6 +3,13 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
+class JobFieldsList(BaseModel):
+    total: int
+    page: int
+    size: int
+    items: list[dict]
+
+
 class Job(BaseModel):
     customer_id: str = Field(min_length=1)
     job_title: str = Field(min_length=1)

@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
 
 from app.auth.dependencies import require_permission
 from app.jobs.repository import JobRepository
-from app.jobs.schema import Job, JobList, JobOut
+from app.jobs.schema import Job, JobList, JobOut, JobFieldsList
 from app.jobs.service import JobService, CustomerNotFound
 from app.utils.opensearch_client import client
 from app.customers.repository import CustomerRepository
-from app.jobs.filters import parse_filters
+from app.jobs.filters import parse_filters, parse_fields
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -17,7 +17,7 @@ def get_service() -> JobService:
 
 @router.get(
     "",
-    response_model=JobList,
+    response_model=JobList | JobFieldsList,
     dependencies=[Depends(require_permission("jobs:read"))]
 )
 async def list_jobs(
@@ -26,8 +26,10 @@ async def list_jobs(
     size: int = Query(10, ge=1, le=100),
     service: JobService = Depends(get_service)
 ):
-    in_list, not_in_list, range_list, text_list = parse_filters(request.query_params.multi_items())
-    return await service.search(in_list, not_in_list, range_list, text_list, page, size)
+    params = request.query_params.multi_items()
+    in_list, not_in_list, range_list, text_list = parse_filters(params)
+    fields = parse_fields(params)
+    return await service.search(in_list, not_in_list, range_list, text_list, fields, page, size)
 
 
 @router.get(
