@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class Job(BaseModel):
@@ -26,6 +26,18 @@ class Job(BaseModel):
     @classmethod
     def upper_status(cls, v: str) -> str:
         return v.upper()
+
+    @model_validator(mode="after")
+    def compute_duration(self):
+        if self.completion_ts is None:
+            self.duration = None
+            return self
+        seconds = (self.completion_ts -  self.added_ts).total_seconds()
+        if seconds < 0:
+            raise ValueError("completion_ts should not be added before added")
+
+        self.duration = seconds
+        return self
 
 
 class JobOut(Job):
