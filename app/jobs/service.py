@@ -22,9 +22,10 @@ class JobService:
         customer_id: str, 
         in_list: dict[str, list], 
         not_in_list: dict[str, list], 
+        range_list: dict[str, dict],
         page: int, size: int
     ) -> JobList:
-        total, docs = await self.repo.list_by_customer(customer_id, in_list, not_in_list, page, size)
+        total, docs = await self.repo.list_by_customer(customer_id, in_list, not_in_list, range_list, page, size)
         return JobList(
             total=total,
             page=page,

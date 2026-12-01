@@ -5,10 +5,13 @@ from fastapi import HTTPException
 RESERVED = {"page", "size"}
 
 FIELD_TYPES = {
-    "status": "keyword"
+    "status": "keyword",
+    "duration": "number"
 }
 
-OPERATOR_PATTERN = re.compile(r"^__(is|not)__(.*)$")
+OPERATOR_PATTERN = re.compile(r"^__(gte|gt|lte|lt|is|not)__(.*)$")
+
+RANGE_OPERATORS = {"gt", "gte", "lt", "lte"}
 
 
 def bad_request(detail: str) -> HTTPException:
@@ -19,15 +22,20 @@ def cast(field: str, raw: str):
     raw = raw.strip()
     if not raw:
         raise bad_request(f"empty field for {field}")
+    if FIELD_TYPES[field] == "number":
+        try:
+            return float(raw)
+        except ValueError:
+            raise bad_request(f"{field} must be the number")
     if field == "status":
         return raw.upper()
-
     return raw
 
 
 def parse_filters(params) :
     in_list: dict[str, list] = {}
     not_in_list: dict[str, list] = {}
+    range_list: dict[str, list] = {}
 
     for field, raw in params:
         if field in RESERVED:
@@ -38,7 +46,12 @@ def parse_filters(params) :
         if match_ is None:
             raise bad_request(f"{field} requires an operator, for example __is__value")
         operator, value = match_.groups()
-        target = in_list if operator == "is" else not_in_list
-        target.setdefault(field, []).append(cast(field, value))
+        if operator in RANGE_OPERATORS:
+            if FIELD_TYPES[field] == "keyword":
+                raise bad_request(f"operator {operator} is not supported for {field}")
+            range_list.setdefault(field, {})[operator] = cast(field, value)
+        else:
+            target = in_list if operator == "is" else not_in_list
+            target.setdefault(field, []).append(cast(field, value))
 
-    return in_list, not_in_list
+    return in_list, not_in_list, range_list
