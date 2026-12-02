@@ -1,6 +1,9 @@
 from app.jobs.repository import JobRepository
 from app.customers.repository import CustomerRepository
 from app.jobs.schema import JobOut, Job, JobList, JobFieldsList
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class CustomerNotFound(Exception):
@@ -14,12 +17,14 @@ class JobService:
 
     async def ensure_customer(self, customer_id: str) -> None:
         if await self.customer_repo.get_by_id(customer_id) is None:
+            logger.error(f"customer not found, customer_id={customer_id}")
             raise CustomerNotFound()
 
     async def create(self, job: Job):
         await self.ensure_customer(job.customer_id)
         doc = job.model_dump(mode="json")
         job_id = await self.repo.create(doc)
+        logger.info(f"Job created job_id={job_id}")
         return JobOut.model_validate({**doc, "_id": job_id})
 
     async def get_by_id(self, job_id: str) -> JobOut | None:
@@ -69,11 +74,17 @@ class JobService:
         await self.ensure_customer(job.customer_id)
         doc = job.model_dump(mode="json")
         if not await self.repo.replace(job_id, doc):
+            logger.warning("job not found for update job_id=%s", job_id)
             return None
         return JobOut.model_validate({**doc, "_id": job_id})
     
     async def delete(self, job_id: str) -> bool:
-        return await self.repo.delete(job_id)
+        deleted = await self.repo.delete(job_id)
+        if deleted:
+            logger.info("job deleted job_id=%s", job_id)
+        else:
+            logger.warning("job not found for delete job_id=%s", job_id)
+        return deleted 
 
     def empty_result(
         self, fields: list[str] | None, page: int, size: int

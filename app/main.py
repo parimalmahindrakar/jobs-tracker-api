@@ -1,5 +1,8 @@
+import uuid
+import time
+
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 
@@ -12,6 +15,11 @@ from app.auth.router import router as auth_router
 from app.jobs.router import router as jobs_router
 from app.reports.router import router as reports_router
 from app.utils.limiter import limiter
+from app.utils.logger import get_logger, setup_logging
+
+setup_logging()
+logger = get_logger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -30,3 +38,28 @@ app.include_router(reports_router)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    request_id = uuid.uuid4().hex[:8]
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "request_id=%s %s %s failed", request_id, request.method, request.url.path
+        )
+        raise
+
+    elapsed = (time.perf_counter( - start)) * 1000
+    logger.info(
+        "request_id=%s %s %s %s %.1fms",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed,
+    )
+    response.headers["X-Request-ID"] = request_id
+    return response
