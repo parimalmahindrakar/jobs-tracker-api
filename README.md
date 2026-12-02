@@ -17,6 +17,7 @@ It manages:
 
 
 ## Proejct structure
+```
 app/
     main.py
     auth/           -- login, signup
@@ -26,7 +27,7 @@ app/
     utils/          -- config, security, openserach client, limiter, cache, logger
     Dockerfile
     .env
-
+```
 ## Getting started
 
 Prerequisites: Python 3.12, [uv](https://docs.astral.sh/uv/), an OpenSearch cluster.
@@ -43,14 +44,14 @@ Docs are served at `http://localhost:8000/docs`.
 ### Environment variables
 
 Set these in `.env`.
-
+```
 OPENSEARCH_HOST=<host-name>
 OPENSEARCH_PORT=20579
 OPENSEARCH_USER=avnadmin
 OPENSEARCH_PASSWORD=<password>
 JWT_SECRET=your-secret-key
 LOG_LEVEL=INFO
-
+```
 
 Indexes (`customers`, `users`, `jobs`) are created on startup.
 
