@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
+from fastapi_cache.decorator import cache
 
 from app.auth.dependencies import require_permission
 from app.jobs.repository import JobRepository
@@ -8,6 +9,7 @@ from app.utils.opensearch_client import client
 from app.customers.repository import CustomerRepository
 from app.jobs.filters import parse_filters, parse_fields, parse_sort
 from app.utils.limiter import limiter
+from app.utils.cache import invalidate_jobs_cache, request_key_builder
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -22,6 +24,7 @@ def get_service() -> JobService:
     dependencies=[Depends(require_permission("jobs:read"))]
 )
 @limiter.limit("30/minute")
+@cache(expire=60, namespace="jobs", key_builder=request_key_builder)
 async def list_jobs(
     request: Request,
     page: int = Query(1, ge=1),
@@ -63,10 +66,12 @@ async def create_job(
     service: JobService = Depends(get_service)
 ):
     try:
-        return await service.create(job)
+        res = await service.create(job)
     except CustomerNotFound:
         raise HTTPException(status_code=404, detail="Customer not found")
 
+    await invalidate_jobs_cache()
+    return res
 
 @router.put(
     "/{job_id}",
@@ -84,6 +89,7 @@ async def update_job(
          raise HTTPException(status_code=404, detail="Customer not found")
     if result is None:
         raise HTTPException(status_code=404, detail="Job not found")
+    await invalidate_jobs_cache()
     return result
 
 
@@ -99,3 +105,4 @@ async def delete_job(
     deleted = await service.delete(job_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Job not found")
+    await invalidate_jobs_cache()

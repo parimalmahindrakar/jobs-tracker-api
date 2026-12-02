@@ -5,6 +5,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.inmemory import InMemoryBackend
 
 from app.utils.opensearch_client import client
 from app.customers.model import ensure_customers_index
@@ -23,6 +25,7 @@ logger = get_logger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    FastAPICache.init(InMemoryBackend(), prefix="jobs-api")
     await ensure_customers_index(client)
     await ensure_users_index(client)
     await ensure_jobs_index(client)
@@ -52,7 +55,7 @@ async def log_requests(request: Request, call_next):
         )
         raise
 
-    elapsed = (time.perf_counter( - start)) * 1000
+    elapsed = (time.perf_counter() - start) * 1000
     logger.info(
         "request_id=%s %s %s %s %.1fms",
         request_id,
