@@ -12,5 +12,6 @@ dependencies = [
     "pydantic[email]>=2.14.4",
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.34",
+    "slowapi>=0.1.10",
     "uvicorn[standard]>=0.54.0",
 ]

@@ -7,6 +7,7 @@ from app.jobs.service import JobService, CustomerNotFound
 from app.utils.opensearch_client import client
 from app.customers.repository import CustomerRepository
 from app.jobs.filters import parse_filters, parse_fields, parse_sort
+from app.utils.limiter import limiter
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -20,6 +21,7 @@ def get_service() -> JobService:
     response_model=JobList | JobFieldsList,
     dependencies=[Depends(require_permission("jobs:read"))]
 )
+@limiter.limit("30/minute")
 async def list_jobs(
     request: Request,
     page: int = Query(1, ge=1),
