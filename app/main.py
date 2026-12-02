@@ -8,6 +8,7 @@ from app.jobs.model import ensure_jobs_index
 from app.customers.router import router as customers_router
 from app.auth.router import router as auth_router
 from app.jobs.router import router as jobs_router
+from app.reports.router import router as reports_router
 
 
 @asynccontextmanager
@@ -23,3 +24,4 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(customers_router)
 app.include_router(auth_router)
 app.include_router(jobs_router)
+app.include_router(reports_router)
