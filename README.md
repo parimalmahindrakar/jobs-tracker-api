@@ -185,3 +185,15 @@ docker run --env-file .env -p 8000:8000 jobs-customers-api
  
 The `.env` file is not copied into the image; pass it at run time.
  
+
+ ### Docker Compose
+
+```bash
+docker compose up --build
+```
+
+`--build` rebuilds the image from the `Dockerfile`, so use it after any code or dependency change. Settings come from `.env`.
+
+`docker compose up --build -d` => Build and run in the background 
+
+`docker compose logs -f api` => Follow logs (use the service name `api`, not the image name)
