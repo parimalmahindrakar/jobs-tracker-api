@@ -13,7 +13,7 @@ else:
 client = AsyncOpenSearch(
     hosts=[{"host": settings.opensearch_host, "port": settings.opensearch_port}],
     http_auth=auth,
-    use_ssl=True,
-    verify_certs=True,
+    use_ssl=settings.opensearch_use_ssl,
+    verify_certs=settings.opensearch_use_ssl,
 )
 
