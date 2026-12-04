@@ -58,6 +58,25 @@ async def create_customer(
         raise HTTPException(status_code=409, detail="Customer already exists")
 
 
+@router.put(
+    "/{customer_id}",
+    response_model=CustomerOut,
+    dependencies=[Depends(require_permission("customers:update"))]
+)
+async def update_customer(
+    customer_id: str,
+    customer: Customer,
+    service: CustomerService = Depends(get_service),
+):
+    try:
+        result = await service.update(customer_id, customer)
+    except CustomerAlreadyExists:
+        raise HTTPException(status_code=409, detail="Customer already exists")
+    if result is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return result
+
+
 @router.delete(
     "/{customer_id}", 
     status_code=status.HTTP_204_NO_CONTENT,

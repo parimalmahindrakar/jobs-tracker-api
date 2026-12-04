@@ -29,5 +29,13 @@ class CustomerService:
             items=[CustomerOut.model_validate(doc) for doc in docs],
         )
 
+    async def update(self, customer_id: str, customer: Customer) -> CustomerOut | None:
+        doc = customer.model_dump()
+        if await self.repo.email_exists(doc["email"], exclude_id=customer_id):
+            raise CustomerAlreadyExists()
+        if not await self.repo.replace(customer_id, doc):
+            return None
+        return CustomerOut.model_validate({**doc, "_id": customer_id})
+
     async def delete_by_id(self, customer_id: str) -> bool:
         return await self.repo.delete_customer(customer_id)

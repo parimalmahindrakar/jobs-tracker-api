@@ -80,6 +80,7 @@ Role permissions (for example `jobs:read`, `jobs:create`) are embedded in the to
 | POST | `/customers` | Create a customer. Email must be unique (duplicate is rejected). |
 | GET | `/customers` | List customers (paginated, sorted by name). |
 | GET | `/customers/{id}` | Get one customer. |
+| PUT | `/customers/{id}` | Replace a customer. Email must stay unique (`409`), unknown id returns `404`. |
 | DELETE | `/customers/{id}` | Delete a customer. |
 
 
@@ -87,7 +88,7 @@ Role permissions (for example `jobs:read`, `jobs:create`) are embedded in the to
  
 | Method | Path | Description |
 |---|---|---|
-| POST | `/jobs` | Create a job. `customer_id` must exist (`404` otherwise). |
+| POST | `/jobs` | Create a job. `customer_id` must exist (`404` otherwise). `status` must be one of `PENDING`, `RUNNING`, `COMPLETED`, `ERROR` (case-insensitive). `completion_ts` is required for `COMPLETED`/`ERROR` and optional otherwise; `error_description` is required for `ERROR`. `duration` is computed from the timestamps. |
 | GET | `/jobs` | Search jobs (see below). |
 | GET | `/jobs/{id}` | Get one job. |
 | PUT | `/jobs/{id}` | Replace a job. |

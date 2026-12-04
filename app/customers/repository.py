@@ -46,12 +46,26 @@ class CustomerRepository:
             )
             return [hit["_id"] for hit in res["hits"]["hits"]]
 
-    async def email_exists(self, email: str) -> bool:
+    async def email_exists(self, email: str, exclude_id: str | None = None) -> bool:
+        query: dict = {"bool": {"filter": [{"term": {"email": email}}]}}
+        if exclude_id is not None:
+            query["bool"]["must_not"] = [{"ids": {"values": [exclude_id]}}]
         res = await self.client.count(
             index=CUSTOMERS_INDEX,
-            body={"query": {"term": {"email": email}}}
+            body={"query": query}
         )
         return res["count"] > 0
+
+    async def replace(self, customer_id: str, doc: dict) -> bool:
+        if await self.get_by_id(customer_id) is None:
+            return False
+        await self.client.index(
+            index=CUSTOMERS_INDEX,
+            id=customer_id,
+            body=doc,
+            refresh="wait_for",
+        )
+        return True
     
     async def get_by_id(self, customer_id: str) -> dict | None:
         try:
