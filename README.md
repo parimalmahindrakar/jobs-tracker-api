@@ -72,6 +72,10 @@ Authorization: Bearer <token>
 
 Role permissions (for example `jobs:read`, `jobs:create`) are embedded in the token and defined in `app/utils/security.py`.
 
+`POST /auth/signup` always creates a `staff` user (read-only) and returns its `user_id`. An `admin` can promote or demote a user with
+`PATCH /users/{user_id}` and body `{"role": "admin"}` (or `"staff"`). The change applies on that user's next login,
+because permissions are embedded in the token.
+
 
 ### Customers
  
@@ -194,6 +198,9 @@ docker compose up --build
 ```
 
 `--build` rebuilds the image from the `Dockerfile`, so use it after any code or dependency change. Settings come from `.env`.
+
+The compose file starts a local single-node OpenSearch (security disabled, data in the `opensearch-data` volume) and the API,
+which is pointed at it automatically, so no external cluster is needed. The API waits for OpenSearch to be healthy.
 
 `docker compose up --build -d` => Build and run in the background 
 

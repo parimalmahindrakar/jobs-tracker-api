@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.customers.repository import CustomerAlreadyExists, CustomerRepository
 from app.customers.schema import Customer, CustomerList, CustomerOut
 from app.customers.service import CustomerService
+from app.jobs.repository import JobRepository
+from app.utils.cache import invalidate_jobs_cache
 from app.utils.opensearch_client import client
 from app.auth.dependencies import require_permission
 
@@ -11,7 +13,7 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 
 
 def get_service() -> CustomerService:
-    return CustomerService(CustomerRepository(client))
+    return CustomerService(CustomerRepository(client), JobRepository(client))
 
 
 @router.get(
@@ -74,6 +76,7 @@ async def update_customer(
         raise HTTPException(status_code=409, detail="Customer already exists")
     if result is None:
         raise HTTPException(status_code=404, detail="Customer not found")
+    await invalidate_jobs_cache()
     return result
 
 
@@ -88,4 +91,5 @@ async def delete_customer(
 ):
     deleted = await service.delete_by_id(customer_id)
     if not deleted:
-        raise HTTPException(status_code=400, detail="Customer not found")
+        raise HTTPException(status_code=404, detail="Customer not found")
+    await invalidate_jobs_cache()

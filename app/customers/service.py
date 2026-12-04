@@ -1,10 +1,15 @@
 from app.customers.repository import CustomerRepository, CustomerAlreadyExists
 from app.customers.schema import Customer, CustomerList, CustomerOut
+from app.jobs.repository import JobRepository
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class CustomerService:
-    def __init__(self, repo: CustomerRepository):
+    def __init__(self, repo: CustomerRepository, job_repo: JobRepository):
         self.repo = repo
+        self.job_repo = job_repo
 
     async def create(self, customer: Customer) -> CustomerOut:
         doc = customer.model_dump()
@@ -38,4 +43,10 @@ class CustomerService:
         return CustomerOut.model_validate({**doc, "_id": customer_id})
 
     async def delete_by_id(self, customer_id: str) -> bool:
-        return await self.repo.delete_customer(customer_id)
+        if not await self.repo.delete_customer(customer_id):
+            return False
+        removed = await self.job_repo.delete_by_customer(customer_id)
+        logger.info(
+            "customer deleted customer_id=%s jobs_removed=%s", customer_id, removed
+        )
+        return True

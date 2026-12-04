@@ -6,10 +6,13 @@ class AuthService:
     def __init__(self, repo: UserRepository):
         self.repo = repo
 
-    async def signup(self, username: str, password: str) -> None:
+    async def signup(self, username: str, password: str) -> str:
         if await self.repo.get(username) is not None:
             raise UserAlreadyExists()
-        await self.repo.create(username, hash_password(password), "staff")
+        return await self.repo.create(username, hash_password(password), "staff")
+
+    async def set_role(self, user_id: str, role: str) -> bool:
+        return await self.repo.set_role(user_id, role)
 
     async def authenticate(self, username: str, password: str) -> dict | None:
         user = await self.repo.get(username)

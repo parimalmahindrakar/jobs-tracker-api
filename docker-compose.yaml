@@ -1,8 +1,46 @@
 services:
+  opensearch:
+    image: opensearchproject/opensearch:2.19.0
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
   api:
     build: .
     image: jobs-tracker-api
     env_file: .env
+    # Point the API at the local OpenSearch container (overrides values in .env)
+    environment:
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: "9200"
+      OPENSEARCH_USE_SSL: "false"
+      OPENSEARCH_USER: ""
+      OPENSEARCH_PASSWORD: ""
     ports:
       - "8000:8000"
+    depends_on:
+      opensearch:
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  opensearch-data:

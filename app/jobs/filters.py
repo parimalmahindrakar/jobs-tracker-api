@@ -59,7 +59,7 @@ def cast(field: str, raw: str):
             return float(raw)
         except ValueError:
             raise bad_request(f"{field} must be the number")
-    if field == "status":
+    if field in ("status", "country"):
         return raw.upper()
     if FIELD_TYPES[field] == "date":
         try:

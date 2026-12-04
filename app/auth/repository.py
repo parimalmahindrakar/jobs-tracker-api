@@ -12,9 +12,9 @@ class UserRepository:
     def __init__(self, client: AsyncOpenSearch):
         self.client = client
 
-    async def create(self, username: str, password_hash: str, role: str) -> None:
+    async def create(self, username: str, password_hash: str, role: str) -> str:
         try:
-            await self.client.index(
+            res = await self.client.index(
                 index=USERS_INDEX,
                 body={
                     "username": username,
@@ -26,6 +26,19 @@ class UserRepository:
             )
         except ConflictError:
             raise UserAlreadyExists()
+        return res["_id"]
+
+    async def set_role(self, user_id: str, role: str) -> bool:
+        try:
+            await self.client.update(
+                index=USERS_INDEX,
+                id=user_id,
+                body={"doc": {"role": role}},
+                refresh="wait_for",
+            )
+        except NotFoundError:
+            return False
+        return True
 
     async def get(self, username: str) -> dict | None:
         res = await self.client.search(

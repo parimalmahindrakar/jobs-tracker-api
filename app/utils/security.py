@@ -19,6 +19,7 @@ PERMISSIONS = {
         "jobs:create",
         "jobs:update",
         "jobs:delete",
+        "users:manage",
     ],
     "staff":["customers:read", "jobs:read"]
 }

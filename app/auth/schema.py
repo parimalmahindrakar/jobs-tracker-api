@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -13,3 +15,7 @@ class SignupRequest(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+
+
+class RoleUpdate(BaseModel):
+    role: Literal["staff", "admin"]
