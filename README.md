@@ -206,19 +206,40 @@ docker compose up --build
 
 ### Architecture Diagram
 ```mermaid
+
 sequenceDiagram
-    actor Client
+    actor Admin
+    actor Staff
     participant API as FastAPI
     participant DB as OpenSearch
 
-    Client->>API: POST /auth/login
-    API->>DB: check user
-    API-->>Client: JWT token
+    Note over Admin,DB: Login (role is stored in the JWT)
+    Admin->>API: POST /auth/login
+    API->>DB: verify user
+    API-->>Admin: JWT (role = admin)
+    Staff->>API: POST /auth/login
+    API->>DB: verify user
+    API-->>Staff: JWT (role = staff)
 
-    Client->>API: GET /jobs (Bearer token)
-    API->>API: check token, rate limit, cache
+    Note over Admin,DB: Admin creates a customer, then a job
+    Admin->>API: POST /customers (Bearer token)
+    API->>API: check permission, validate body
+    API->>DB: save customer
+    API-->>Admin: 201 Created (customer_id)
+
+    Admin->>API: POST /jobs (Bearer token, customer_id)
+    API->>API: check permission, validate body
+    API->>DB: check customer exists, save job
+    API-->>Admin: 201 Created (job_id)
+
+    Note over Staff,DB: Staff can read only
+    Staff->>API: GET /jobs (Bearer token)
     API->>DB: search jobs
-    DB-->>API: results
-    API-->>Client: jobs (paginated)
+    API-->>Staff: 200 jobs
+
+    Staff->>API: POST /jobs (Bearer token)
+    API-->>Staff: 403 Not enough permissions
+
+
 ```
 
