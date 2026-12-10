@@ -198,3 +198,27 @@ docker compose up --build
 `docker compose up --build -d` => Build and run in the background 
 
 `docker compose logs -f api` => Follow logs (use the service name `api`, not the image name)
+
+
+
+
+
+
+### Architecture Diagram
+```mermaid
+sequenceDiagram
+    actor Client
+    participant API as FastAPI
+    participant DB as OpenSearch
+
+    Client->>API: POST /auth/login
+    API->>DB: check user
+    API-->>Client: JWT token
+
+    Client->>API: GET /jobs (Bearer token)
+    API->>API: check token, rate limit, cache
+    API->>DB: search jobs
+    DB-->>API: results
+    API-->>Client: jobs (paginated)
+```
+
