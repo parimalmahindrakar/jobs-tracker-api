@@ -16,16 +16,6 @@ def customer_key(customer_id: str) -> str:
     return f"{FastAPICache.get_prefix()}:customer:{customer_id}"
 
 
-async def customer_is_cached(customer_id: str) -> bool:
-    backend = FastAPICache.get_backend()
-    return await backend.get(customer_key(customer_id)) is not None
-
-
-async def cache_customer(customer_id: str) -> None:
-    backend = FastAPICache.get_backend()
-    await backend.set(customer_key(customer_id), b"1", CUSTOMER_TTL)
-
-
 async def forget_customer(customer_id: str) -> None:
     backend = FastAPICache.get_backend()
     await backend.clear(key=customer_key(customer_id))
