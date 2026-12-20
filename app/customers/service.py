@@ -2,7 +2,7 @@ from app.customers.repository import CustomerRepository, CustomerAlreadyExists
 from app.customers.schema import Customer, CustomerList, CustomerOut
 from app.jobs.repository import JobRepository
 from app.utils.logger import get_logger
-from app.utils.cache import forget_customer
+from app.utils.cache import forget_customer, cache_customer, get_cached_customer
 
 logger = get_logger(__name__)
 
@@ -21,9 +21,12 @@ class CustomerService:
         return CustomerOut.model_validate({**doc, "_id": customer_id})
 
     async def get_by_id(self, customer_id: str) -> CustomerOut | None:
-        doc = await self.repo.get_by_id(customer_id)
+        doc = await get_cached_customer(customer_id)
         if doc is None:
-            return None
+            doc = await self.repo.get_by_id(customer_id)
+            if doc is None:
+                return None
+            await cache_customer(customer_id, doc)
         return CustomerOut.model_validate(doc)
 
     async def list_all(self, page: int, size: int) -> CustomerList:
@@ -41,6 +44,7 @@ class CustomerService:
             raise CustomerAlreadyExists()
         if not await self.repo.replace(customer_id, doc):
             return None
+        await forget_customer(customer_id)
         return CustomerOut.model_validate({**doc, "_id": customer_id})
 
     async def delete_by_id(self, customer_id: str) -> bool:

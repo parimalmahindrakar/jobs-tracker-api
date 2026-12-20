@@ -1,3 +1,5 @@
+import json
+
 from fastapi_cache import FastAPICache
 
 
@@ -27,3 +29,14 @@ async def cache_customer(customer_id: str) -> None:
 async def forget_customer(customer_id: str) -> None:
     backend = FastAPICache.get_backend()
     await backend.clear(key=customer_key(customer_id))
+
+
+async def get_cached_customer(customer_id: str) -> dict | None:
+    raw = await FastAPICache.get_backend().get(customer_key(customer_id))
+    return json.loads(raw) if raw is not None else None
+
+
+async def cache_customer(customer_id: str, doc: dict) -> None:
+    await FastAPICache.get_backend().set(
+        customer_key(customer_id), json.dumps(doc).encode(), CUSTOMER_TTL
+    )
