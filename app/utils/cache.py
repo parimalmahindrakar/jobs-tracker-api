@@ -10,10 +10,6 @@ def request_key_builder(
     return f"{namespace}:{request.method}:{request.url.path}?{request.url.query}"
 
 
-async def invalidate_jobs_cache() -> None:
-    await FastAPICache.clear(namespace="jobs")
-
-
 def customer_key(customer_id: str) -> str:
     return f"{FastAPICache.get_prefix()}:customer:{customer_id}"
 
