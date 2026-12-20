@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
+from slowapi.util import get_remote_address
 
 from app.auth.repository import UserAlreadyExists, UserRepository
 from app.auth.dependencies import require_permission
@@ -7,6 +8,7 @@ from app.auth.schema import RoleUpdate, SignupRequest, TokenResponse
 from app.utils.security import create_access_token
 from app.auth.service import AuthService
 from app.utils.opensearch_client import client
+from app.utils.limiter import limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 users_router = APIRouter(prefix="/users", tags=["users"])
@@ -17,7 +19,9 @@ def get_auth_service() -> AuthService:
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute", key_func=get_remote_address)
 async def signup(
+    request: Request,
     body: SignupRequest,
     service: AuthService = Depends(get_auth_service)
 ):
@@ -43,7 +47,9 @@ async def update_user(
 
 
 @router.post("/login", response_model=TokenResponse)
+@limiter.limit("5/minute", key_func=get_remote_address)
 async def login(
+    request: Request,
     form: OAuth2PasswordRequestForm = Depends(),
     service: AuthService = Depends(get_auth_service)
 ):
